@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Music Player</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .progress-bar {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        
+        .progress-bar::-webkit-slider-track {
+            background: rgba(255, 255, 255, 0.2);
+            height: 4px;
+            border-radius: 2px;
+        }
+        
+        .progress-bar::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #fff;
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            margin-top: -4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .volume-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        
+        .volume-slider::-webkit-slider-track {
+            background: rgba(255, 255, 255, 0.2);
+            height: 3px;
+            border-radius: 1.5px;
+        }
+        
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #fff;
+            height: 10px;
+            width: 10px;
+            border-radius: 50%;
+            margin-top: -3.5px;
+        }
+        
+        .control-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .control-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        #player {
+            display: none;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(255, 255, 255, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+    <!-- Background Gradient -->
+    <div class="fixed inset-0 gradient-bg opacity-20"></div>
+    
+    <!-- Main Container -->
+    <div class="relative z-10 container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">
+                YouTube Music Player
+            </h1>
+            <p class="text-gray-400">Playing: IMPERIA - The Secret</p>
+        </header>
+        
+        <!-- Player Container -->
+        <div class="glass-effect rounded-2xl p-8 shadow-2xl">
+            <!-- Video Container -->
+            <div class="relative mb-6 rounded-xl overflow-hidden shadow-lg" style="padding-bottom: 56.25%; height: 0;">
+                <div id="player-container" class="absolute inset-0">
+                    <div id="player"></div>
+                </div>
+            </div>
+            
+            <!-- Track Info -->
+            <div class="mb-6">
+                <h2 id="track-title" class="text-2xl font-semibold mb-1">The Secret</h2>
+                <p id="track-artist" class="text-gray-400">IMPERIA</p>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between text-sm text-gray-400 mb-2">
+                    <span id="current-time">0:00</span>
+                    <span id="duration">0:00</span>
+                </div>
+                <input type="range" id="progress-bar" class="progress-bar w-full" min="0" max="100" value="0">
+            </div>
+            
+            <!-- Controls -->
+            <div class="flex items-center justify-center space-x-6 mb-6">
+                <button id="prev-btn" class="control-btn text-2xl hover:text-purple-400">
+                    <i class="fas fa-step-backward"></i>
+                </button>
+                <button id="play-pause-btn" class="control-btn bg-white text-gray-900 w-16 h-16 rounded-full flex items-center justify-center text-3xl hover:bg-purple-400 pulse">
+                    <i class="fas fa-play"></i>
+                </button>
+                <button id="next-btn" class="control-btn text-2xl hover:text-purple-400">
+                    <i class="fas fa-step-forward"></i>
+                </button>
+            </div>
+            
+            <!-- Volume Control -->
+            <div class="flex items-center justify-center space-x-3">
+                <i class="fas fa-volume-down text-gray-400"></i>
+                <input type="range" id="volume-slider" class="volume-slider w-32" min="0" max="100" value="50">
+                <i class="fas fa-volume-up text-gray-400"></i>
+            </div>
+        </div>
+        
+        <!-- Playlist Info -->
+        <div class="mt-8 glass-effect rounded-xl p-6">
+            <h3 class="text-xl font-semibold mb-3 flex items-center">
+                <i class="fas fa-list-music mr-2"></i>
+                Now Playing From
+            </h3>
+            <div class="flex items-center space-x-4">
+                <img src="https://picsum.photos/seed/imperia/80/80.jpg" alt="Playlist Cover" class="w-20 h-20 rounded-lg">
+                <div>
+                    <h4 class="font-medium">IMPERIA - The Secret</h4>
+                    <p class="text-gray-400 text-sm">YouTube Radio</p>
+                    <a href="https://www.youtube.com/watch?v=zePwyuKKx_Q&list=RDzePwyuKKx_Q&start_radio=1&ab_channel=IMPERIA" 
+                       target="_blank" 
+                       class="text-purple-400 hover:text-purple-300 text-sm inline-flex items-center mt-1">
+                        <i class="fab fa-youtube mr-1"></i>
+                        View on YouTube
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- YouTube IFrame API -->
+    <script>
+        // YouTube Player
+        let player;
+        let isPlaying = false;
+        
+        // Load YouTube IFrame API
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        const firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+        
+        // Create YouTube player
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', {
+                height: '100%',
+                width: '100%',
+                videoId: 'zePwyuKKx_Q',
+                playerVars: {
+                    'list': 'RDzePwyuKKx_Q',
+                    'listType': 'playlist',
+                    'controls': 0,
+                    'disablekb': 1,
+                    'enablejsapi': 1,
+                    'modestbranding': 1,
+                    'rel': 0,
+                    'showinfo': 0
+                },
+                events: {
+                    'onReady': onPlayerReady,
+                    'onStateChange': onPlayerStateChange
+                }
+            });
+        }
+        
+        // Player ready
+        function onPlayerReady(event) {
+            player.setVolume(50);
+            updateTrackInfo();
+        }
+        
+        // Player state change
+        function onPlayerStateChange(event) {
+            if (event.data == YT.PlayerState.PLAYING) {
+                isPlaying = true;
+                updatePlayPauseButton();
+                updateTrackInfo();
+            } else if (event.data == YT.PlayerState.PAUSED) {
+                isPlaying = false;
+                updatePlayPauseButton();
+            }
+        }
+        
+        // Update track info
+        function updateTrackInfo() {
+            const videoData = player.getVideoData();
+            if (videoData) {
+                document.getElementById('track-title').textContent = videoData.title || 'The Secret';
+            }
+        }
+        
+        // Update play/pause button
+        function updatePlayPauseButton() {
+            const btn = document.getElementById('play-pause-btn');
+            const icon = btn.querySelector('i');
+            if (isPlaying) {
+                icon.classList.remove('fa-play');
+                icon.classList.add('fa-pause');
+            } else {
+                icon.classList.remove('fa-pause');
+                icon.classList.add('fa-play');
+            }
+        }
+        
+        // Play/Pause functionality
+        document.getElementById('play-pause-btn').addEventListener('click', function() {
+            if (isPlaying) {
+                player.pauseVideo();
+            } else {
+                player.playVideo();
+            }
+        });
+        
+        // Previous track
+        document.getElementById('prev-btn').addEventListener('click', function() {
+            player.previousVideo();
+        });
+        
+        // Next track
+        document.getElementById('next-btn').addEventListener('click', function() {
+            player.nextVideo();
+        });
+        
+        // Volume control
+        document.getElementById('volume-slider').addEventListener('input', function(e) {
+            player.setVolume(e.target.value);
+        });
+        
+        // Progress bar
+        document.getElementById('progress-bar').addEventListener('input', function(e) {
+            const duration = player.getDuration();
+            if (duration) {
+                const seekTime = (e.target.value / 100) * duration;
+                player.seekTo(seekTime, true);
+            }
+        });
+        
+        // Update progress bar
+        setInterval(function() {
+            if (player && player.getDuration) {
+                const duration = player.getDuration();
+                const currentTime = player.getCurrentTime();
+                
+                if (duration > 0) {
+                    const progress = (currentTime / duration) * 100;
+                    document.getElementById('progress-bar').value = progress;
+                    
+                    // Update time displays
+                    document.getElementById('current-time').textContent = formatTime(currentTime);
+                    document.getElementById('duration').textContent = formatTime(duration);
+                }
+            }
+        }, 1000);
+        
+        // Format time
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            seconds = Math.floor(seconds % 60);
+            return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+    </script>
+</body>
+</html>
